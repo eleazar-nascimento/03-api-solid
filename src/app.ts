@@ -1,13 +1,26 @@
 import fastify from "fastify";
-import { PrismaClient }  from "../generated/prisma";
+import { prisma } from "./lib/prisma";
+import z from "zod";
 
 export const app = fastify()
 
-const prisma = new PrismaClient();
+app.post("/users", async (request, reply) => {
+  const registerBodySchema = z.object({
+    email: z.email(),
+    password: z.string().min(8),
+    name: z.string().min(1),
 
-prisma.user.create({
-  data: {
-    name: "John Doe",
-    email: "john.doe@example.com"
-  }
+  });
+
+  const { name, email, password } = registerBodySchema.parse(request.body);
+
+  await prisma.user.create({
+    data: {
+      name,
+      email,
+      password_hash: password
+    },
+  });
+
+  return reply.status(201).send();
 })
